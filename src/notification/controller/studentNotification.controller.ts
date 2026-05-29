@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Delete, Param, Query, UseGuards, Req, Patch } from '@nestjs/common';
+import { Controller, Get, Delete, Param, Query, UseGuards, Req, Patch } from '@nestjs/common';
 import { StudentNotificationService } from '../service/studentNotification.service';
 import { AuthGuard } from '../../auth/auth.guard';
 import { NotificationQueryDto } from '../dto/studentNotification.dto';
@@ -60,8 +60,8 @@ export class StudentNotificationController {
     };
   }
 
-  // Mark all notifications as have been red
-  @Post('mark-all-read')
+  // Mark all notifications as have been read
+  @Patch('read-all')
   async markAllAsRead(@Req() req) {
     const userId = req.user.id;
     const result = await this.notificationService.markAllAsRead(userId);

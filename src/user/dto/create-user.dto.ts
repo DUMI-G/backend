@@ -2,6 +2,7 @@ import { Transform } from 'class-transformer';
 import {
   IsEmail,
   IsNotEmpty,
+  IsOptional,
   IsString,
   Matches,
   MinLength,
@@ -36,21 +37,11 @@ export class CreateUserDto {
     typeof value === 'string' ? value.trim() : value,
   )
   @IsString()
-  @IsNotEmpty({ message: 'registrationNumber should not be empty' })
-  registrationNumber!: string;
-
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim() : value,
-  )
-  @IsString()
   @IsNotEmpty({ message: 'password should not be empty' })
   @MinLength(6)
   password!: string;
 
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim() : value,
-  )
+  @IsOptional()
   @IsString()
-  @IsNotEmpty({ message: 'university should not be empty' })
-  university!: string;
+  university?: string;
 }
