@@ -1,10 +1,12 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
   ServiceUnavailableException,
   UnauthorizedException,
+  forwardRef,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
@@ -22,6 +24,13 @@ import {
   TransferResponse,
   TransferStatusResponse,
 } from './dto/transfer.dto';
+import {
+  NotificationPriority,
+  NotificationType,
+  UserRole,
+} from '../notification/entity/studentNotification.entity';
+import { StudentNotificationService } from '../notification/service/studentNotification.service';
+import { SponsorAllocation } from '../sponsor/entities/sponsor-allocation.entity';
 
 // Known Malawi MoMo operator ref_ids from PayChangu
 const OPERATORS = {
@@ -38,6 +47,10 @@ export class TransferService {
     private readonly httpService: HttpService,
     @InjectRepository(DisbursementTransfer)
     private readonly transferRepo: Repository<DisbursementTransfer>,
+    @InjectRepository(SponsorAllocation)
+    private readonly allocationRepo: Repository<SponsorAllocation>,
+    @Inject(forwardRef(() => StudentNotificationService))
+    private readonly notificationService: StudentNotificationService,
   ) {}
 
   // ── Initiate a single mobile money payout ──────────────────────────────────
@@ -46,6 +59,7 @@ export class TransferService {
     phone: string,
     amount: number,
     name: string,
+    sponsorName?: string,
   ): Promise<InitiateTransferResponse> {
     const normalizedPhone = this.normalizePhone(phone);
     const operatorRefId = this.detectOperator(normalizedPhone);
@@ -131,16 +145,65 @@ export class TransferService {
       provider: provider ?? undefined,
       operatorRefId,
       status,
+      sponsorName: sponsorName ?? undefined,
       rawResponse,
     });
 
     const saved = await this.transferRepo.save(transfer);
+
+    // Notify the student that they have received a disbursement (non-blocking)
+    if (status === TransferStatus.SUCCESS || status === TransferStatus.PENDING) {
+      this.notifyStudentDisbursement(normalizedPhone, name, amount, sponsorName, reference).catch(
+        (err) => this.logger.warn(`Could not send disbursement notification: ${(err as Error).message}`),
+      );
+    }
 
     return {
       success: true,
       message: 'Transfer initiated successfully.',
       data: this.toResponse(saved),
     };
+  }
+
+  // ── Notify student of disbursement ────────────────────────────────────────
+
+  private async notifyStudentDisbursement(
+    phone: string,
+    name: string,
+    amount: number,
+    sponsorName: string | undefined,
+    reference: string,
+  ): Promise<void> {
+    // Normalise the phone to the 10-digit local format for comparison
+    const localPhone = phone.startsWith('0') ? phone : phone.replace(/^\+?265/, '0');
+
+    // Find the PersonalDetails record whose payment phone matches
+    const personalDetails = await this.allocationRepo.manager
+      .getRepository('personal_details')
+      .createQueryBuilder('pd')
+      .where('pd.payment_phone_number = :phone OR pd.phone_number = :phone', { phone: localPhone })
+      .getOne()
+      .catch(() => null) as { userId?: string } | null;
+
+    const userId = personalDetails?.userId;
+    if (!userId) return;
+
+    // Confirm this student has a sponsor allocation
+    const allocation = await this.allocationRepo.findOne({ where: { userId } });
+    if (!allocation) return;
+
+    const sponsorPart = sponsorName ? ` from ${sponsorName}` : '';
+    const formattedAmount = `MWK ${amount.toLocaleString()}`;
+
+    await this.notificationService.createNotification({
+      userId,
+      userRole: UserRole.STUDENT,
+      title: 'Disbursement Received',
+      message: `You have received a payment of ${formattedAmount}${sponsorPart}. Reference: ${reference}.`,
+      type: NotificationType.MONEY_RECEIVED,
+      priority: NotificationPriority.HIGH,
+      metadata: { reference, amount, phone, sponsorName: sponsorName ?? null },
+    });
   }
 
   // ── Get status of a single transfer by reference ───────────────────────────
@@ -275,11 +338,13 @@ export class TransferService {
       id: t.id,
       reference: t.reference,
       phone: t.phone,
+      name: t.name,
       amount: Number(t.amount),
       currency: t.currency,
       status: t.status as 'pending' | 'success' | 'failed',
       provider: t.provider ?? null,
       externalReference: t.refId ?? null,
+      sponsorName: t.sponsorName ?? null,
       createdAt: t.createdAt.toISOString(),
       updatedAt: t.updatedAt.toISOString(),
     };

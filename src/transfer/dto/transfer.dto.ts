@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsNumber, IsString, Min } from 'class-validator';
+import { IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class InitiateTransferDto {
@@ -14,6 +14,10 @@ export class InitiateTransferDto {
   @IsString()
   @IsNotEmpty()
   name: string;
+
+  @IsString()
+  @IsOptional()
+  sponsorName?: string;
 }
 
 // ── Response shapes (mirror what the frontend Transfer interface expects) ──
@@ -22,11 +26,13 @@ export interface TransferResponse {
   id: string;
   reference: string;
   phone: string;
+  name: string;
   amount: number;
   currency: string;
   status: 'pending' | 'success' | 'failed';
   provider: string | null;
   externalReference: string | null;
+  sponsorName: string | null;
   createdAt: string;
   updatedAt: string;
 }

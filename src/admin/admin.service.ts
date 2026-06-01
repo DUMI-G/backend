@@ -390,20 +390,33 @@ export class AdminService {
     adminId: string,
   ) {
     if (normalizedStatus === AdminApplicationReviewStatus.APPROVED) {
+      // Notify the student
       await this.notificationService.createNotification({
         userId,
         userRole: UserRole.STUDENT,
         title: 'Application Approved',
         message: reviewComment
           ? `Your application has been approved. Reviewer comment: ${reviewComment}`
-          : 'Your application has been approved.',
+          : 'Your application has been approved. You will be contacted regarding disbursement.',
         type: NotificationType.APPLICATION_APPROVED,
         priority: NotificationPriority.HIGH,
         metadata: { userId, adminId, status: normalizedStatus },
       });
+
+      // Notify the admin who performed the review
+      await this.notificationService.createNotification({
+        userId: adminId,
+        userRole: UserRole.ADMIN,
+        title: 'Application Approved',
+        message: `You have successfully approved an applicant's application.`,
+        type: NotificationType.APPLICATION_APPROVED,
+        priority: NotificationPriority.MEDIUM,
+        metadata: { studentUserId: userId, adminId, status: normalizedStatus },
+      });
       return;
     }
 
+    // Flagged — notify student
     await this.notificationService.createNotification({
       userId,
       userRole: UserRole.STUDENT,
@@ -412,6 +425,17 @@ export class AdminService {
       type: NotificationType.APPLICATION_REJECTED,
       priority: NotificationPriority.HIGH,
       metadata: { userId, adminId, status: normalizedStatus },
+    });
+
+    // Notify the admin who flagged
+    await this.notificationService.createNotification({
+      userId: adminId,
+      userRole: UserRole.ADMIN,
+      title: 'Application Flagged',
+      message: `You have flagged an applicant's application for review.`,
+      type: NotificationType.APPLICATION_REJECTED,
+      priority: NotificationPriority.MEDIUM,
+      metadata: { studentUserId: userId, adminId, status: normalizedStatus },
     });
   }
 }

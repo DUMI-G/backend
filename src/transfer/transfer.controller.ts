@@ -25,7 +25,7 @@ export class TransferController {
    */
   @Post()
   initiateTransfer(@Body() dto: InitiateTransferDto) {
-    return this.transferService.initiateTransfer(dto.phone, dto.amount, dto.name);
+    return this.transferService.initiateTransfer(dto.phone, dto.amount, dto.name, dto.sponsorName);
   }
 
   /**

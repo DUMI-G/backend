@@ -40,6 +40,10 @@ export class DisbursementTransfer {
   @Column({ length: 120 })
   name: string;
 
+  /** Sponsor name associated with this disbursement */
+  @Column({ name: 'sponsor_name', length: 120, nullable: true })
+  sponsorName?: string;
+
   @Column({ type: 'decimal', precision: 12, scale: 2 })
   amount: string;
 
