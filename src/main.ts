@@ -8,13 +8,9 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      transform: true,
-      forbidNonWhitelisted: true,
-    }),
-  );
+  // Validation is handled entirely by the frontend.
+  // The global ValidationPipe is intentionally disabled so backend DTOs
+  // do not reject or transform incoming request bodies.
   const configService = app.get(ConfigService);
   app.useStaticAssets(join(process.cwd(), 'uploads'), {
     prefix: '/uploads/',

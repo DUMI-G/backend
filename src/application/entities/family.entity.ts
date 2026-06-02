@@ -1,5 +1,4 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, BeforeInsert, BeforeUpdate } from 'typeorm';
-import { BadRequestException } from '@nestjs/common';
+import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 
 export enum EducationLevel {
   PRIMARY = 'primary',
@@ -32,7 +31,7 @@ export class Family {
   @Column({ name: 'father_national_id', length: 10, nullable: true })
   fatherNationalId?: string;
 
-  @Column({ name: 'father_phone', length: 10, nullable: true })
+  @Column({ name: 'father_phone', length: 15, nullable: true })
   fatherPhone?: string;
 
   @Column({ name: 'father_profession', length: 15, nullable: true })
@@ -59,7 +58,7 @@ export class Family {
   @Column({ name: 'mother_national_id', length: 10, nullable: true })
   motherNationalId?: string;
 
-  @Column({ name: 'mother_phone', length: 10, nullable: true })
+  @Column({ name: 'mother_phone', length: 15, nullable: true })
   motherPhone?: string;
 
   @Column({ name: 'mother_profession', length: 15, nullable: true })
@@ -86,7 +85,7 @@ export class Family {
   @Column({ name: 'parent_national_id', length: 10, nullable: true })
   parentNationalId?: string;
 
-  @Column({ name: 'parent_phone', length: 10, nullable: true })
+  @Column({ name: 'parent_phone', length: 15, nullable: true })
   parentPhone?: string;
 
   @Column({ name: 'parent_monthly_income', type: 'decimal', precision: 12, scale: 2, nullable: true })
@@ -116,7 +115,7 @@ export class Family {
   @Column({ name: 'guardian_national_id', length: 10, nullable: true })
   guardianNationalId?: string;
 
-  @Column({ name: 'guardian_phone', length: 10, nullable: true })
+  @Column({ name: 'guardian_phone', length: 15, nullable: true })
   guardianPhone?: string;
 
   @Column({ name: 'guardian_monthly_income', type: 'decimal', precision: 12, scale: 2, nullable: true })
@@ -199,28 +198,4 @@ export class Family {
 
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
-
-  // Phone number validation method
-  private validatePhoneNumber(phone: string | undefined, fieldName: string): void {
-    if (!phone) return;
-    
-    const cleanedNumber = phone.replace(/\D/g, '');
-    const last10Digits = cleanedNumber.slice(-10);
-    const phoneRegex = /^0[89][0-9]{8}$/;
-    
-    if (!phoneRegex.test(last10Digits)) {
-      throw new BadRequestException(
-        `${fieldName} must start with 08 or 09 and be exactly 10 digits (e.g., 0888123456 or 0999123456)`
-      );
-    }
-  }
-
-  @BeforeInsert()
-  @BeforeUpdate()
-  validatePhoneNumbers() {
-    this.validatePhoneNumber(this.fatherPhone, "Father's phone number");
-    this.validatePhoneNumber(this.motherPhone, "Mother's phone number");
-    this.validatePhoneNumber(this.parentPhone, "Parent's phone number");
-    this.validatePhoneNumber(this.guardianPhone, "Guardian's phone number");
-  }
 }

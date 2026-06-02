@@ -1,18 +1,16 @@
-import { IsString, IsPhoneNumber, Length, IsOptional } from 'class-validator';
+import { IsString, Length, IsOptional } from 'class-validator';
 
 export class SendOtpDto {
   @IsString()
-  @IsPhoneNumber('MW') // Malawi phone number
-  phoneNumber: string;
+  phoneNumber: string; // Accepts any format — normalised to Meta digits in OtpService
 
   @IsOptional()
   @IsString()
-  purpose?: string; // 'phone_verification', 'application_submission'
+  purpose?: string; // e.g. 'phone_verification', 'application_submission'
 }
 
 export class VerifyOtpDto {
   @IsString()
-  @IsPhoneNumber('MW')
   phoneNumber: string;
 
   @IsString()

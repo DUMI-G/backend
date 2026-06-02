@@ -74,7 +74,7 @@ export class ReviewController {
 
   private mapFeePayer(value: unknown): FeePayer {
     const normalized = this.toOptionalString(value)?.toLowerCase();
-    if (!normalized) return undefined as unknown as FeePayer;
+    if (!normalized) return FeePayer.OTHER;
 
     const map: Record<string, FeePayer> = {
       mother: FeePayer.PARENT,
@@ -157,7 +157,7 @@ export class ReviewController {
   }
 
   private normalizeFamilyPayload(family: any) {
-    return {
+    const base = {
       parentalStatus: this.toOptionalString(family?.parentalStatus),
       fatherFirstName: this.toOptionalString(family?.fatherFirstName),
       fatherSurname: this.toOptionalString(family?.fatherSurname),
@@ -204,6 +204,15 @@ export class ReviewController {
       siblingsInSecondary: this.toOptionalNumber(family?.siblingsInSecondary),
       siblingsInTertiary: this.toOptionalNumber(family?.siblingsInTertiary),
     };
+
+    // Only include consentFormUrl when it is actually present — never overwrite
+    // an existing DB value with undefined if the upload didn't happen this submission.
+    const consentFormUrl = this.toOptionalString(family?.consentFormUrl);
+    if (consentFormUrl) {
+      (base as any).consentFormUrl = consentFormUrl;
+    }
+
+    return base;
   }
 
   private normalizeEducationPayload(levelData: any) {

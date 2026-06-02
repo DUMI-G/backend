@@ -1,6 +1,5 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, BeforeInsert, BeforeUpdate } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { format, parse } from 'date-fns';
-import { BadRequestException } from '@nestjs/common';
 
 export enum MaritalStatus {
   SINGLE = 'Single',
@@ -41,7 +40,7 @@ export class PersonalDetails {
   @Column({ name: 'last_name', nullable: false, length: 15 })
   lastName: string;
 
-  @Column({ name: 'phone_number', nullable: false, length: 10 })
+  @Column({ name: 'phone_number', nullable: false, length: 15 })
   phoneNumber: string;
 
   @Column({ name: 'national_id_number', nullable: false, unique: true, length: 10 })
@@ -131,7 +130,7 @@ export class PersonalDetails {
   @Column({
     name: 'payment_phone_number',
     nullable: true,
-    length: 10,
+    length: 15,
     type: 'varchar'
   })
   paymentPhoneNumber?: string;
@@ -165,44 +164,6 @@ export class PersonalDetails {
 
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
-
-  // Phone number validation
-  private validatePhoneNumber(phone: string, fieldName: string): void {
-    if (!phone) {
-      throw new BadRequestException(`${fieldName} is required`);
-    }
-    
-    const cleanedNumber = phone.replace(/\D/g, '');
-    const last10Digits = cleanedNumber.slice(-10);
-    const phoneRegex = /^0[89][0-9]{8}$/;
-    
-    if (!phoneRegex.test(last10Digits)) {
-      throw new BadRequestException(
-        `${fieldName} must start with 08 or 09 and be exactly 10 digits (e.g., 0888123456 or 0999123456)`
-      );
-    }
-  }
-
-  private validatePaymentPhone(): void {
-    if (this.paymentMethod === 'tnm' || this.paymentMethod === 'tnm_mpamba') {
-      if (this.paymentPhoneNumber && !/^08\d{8}$/.test(this.paymentPhoneNumber)) {
-        throw new BadRequestException('TNM Mpamba number must start with 08 and be exactly 10 digits');
-      }
-    }
-    
-    if (this.paymentMethod === 'airtel' || this.paymentMethod === 'airtel_money') {
-      if (this.paymentPhoneNumber && !/^09\d{8}$/.test(this.paymentPhoneNumber)) {
-        throw new BadRequestException('Airtel Money number must start with 09 and be exactly 10 digits');
-      }
-    }
-  }
-
-  @BeforeInsert()
-  @BeforeUpdate()
-  validatePhones() {
-    this.validatePhoneNumber(this.phoneNumber, 'Phone number');
-    this.validatePaymentPhone();
-  }
 
   // Relationships
   // @OneToOne(() => User, (user) => user.personalDetails)
