@@ -58,7 +58,6 @@ export class FamilyController {
     
     let deathCertificateUrl, nationalIdUrl, consentFormUrl;
 
-    // Upload death certificate using FileService
     if (files.deathCertificate && files.deathCertificate[0]) {
       const uploadResult = await this.fileService.uploadFile(
         files.deathCertificate[0], 
@@ -67,7 +66,6 @@ export class FamilyController {
       deathCertificateUrl = uploadResult.url;
     }
 
-    // Upload national ID using FileService
     if (files.nationalId && files.nationalId[0]) {
       const uploadResult = await this.fileService.uploadFile(
         files.nationalId[0], 
@@ -76,7 +74,6 @@ export class FamilyController {
       nationalIdUrl = uploadResult.url;
     }
 
-    // Upload consent form using FileService
     if (files.consentForm && files.consentForm[0]) {
       const uploadResult = await this.fileService.uploadFile(
         files.consentForm[0], 
@@ -91,6 +88,27 @@ export class FamilyController {
       nationalIdUrl,
       consentFormUrl
     );
+  }
+
+  /**
+   * Upload consent form only — does NOT require an existing family record.
+   * Returns the URL so the frontend can include it in the submit payload.
+   * The URL is then persisted to the family record via the submit endpoint.
+   */
+  @Post('upload-consent-form')
+  @UseInterceptors(FileFieldsInterceptor([{ name: 'consentForm', maxCount: 1 }]))
+  async uploadConsentForm(
+    @UploadedFiles() files: { consentForm?: Express.Multer.File[] },
+  ) {
+    const file = files.consentForm?.[0];
+    if (!file) {
+      throw new BadRequestException('No consent form file provided');
+    }
+    const result = await this.fileService.uploadFile(
+      file,
+      'family-documents/consent-forms',
+    );
+    return { consentFormUrl: result.url };
   }
 
   @Get()

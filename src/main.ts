@@ -8,9 +8,17 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  // Validation is handled entirely by the frontend.
-  // The global ValidationPipe is intentionally disabled so backend DTOs
-  // do not reject or transform incoming request bodies.
+  // Enable global validation pipe so all DTO class-validator decorators are enforced.
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,         // strip properties with no decorators
+      forbidNonWhitelisted: false, // don't error on extra fields — just strip
+      transform: true,         // auto-transform payloads to DTO class instances
+      transformOptions: {
+        enableImplicitConversion: true,
+      },
+    }),
+  );
   const configService = app.get(ConfigService);
   app.useStaticAssets(join(process.cwd(), 'uploads'), {
     prefix: '/uploads/',
